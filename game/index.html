@@ -12,7 +12,7 @@
   --sea:#177e78; --sea2:#0f5f63; --dark:#15101a;
 }
 *{box-sizing:border-box; margin:0; padding:0;}
-html,body{background:#0b3d44; height:100%;}
+html,body{background:#0a0e14; height:100%;}
 body{font-family:"Barlow Condensed","Arial Narrow",sans-serif; color:var(--ink); overflow:hidden;}
 #scaler{transform-origin:top left;}
 #stage{position:relative; width:1280px; height:800px; background:radial-gradient(1200px 700px at 50% 30%, #1a8a80, #0d5560 75%); overflow:hidden;}
@@ -61,7 +61,9 @@ aside{position:absolute; top:62px; bottom:8px; overflow:visible;}
 #avatar .eye{position:absolute; top:26px; width:3.5px; height:3.5px; border-radius:50%; background:var(--ink);}
 #radioTxt .who{font-weight:800; font-size:13px; letter-spacing:1px;}
 #radioTxt .who b{color:#8a5a10;}
-#radioMsg{font-weight:600; font-size:15.5px; line-height:1.18;}
+#radioTxt{flex:1; min-width:0;}
+#radioMsg{font-weight:600; font-size:15.5px; line-height:1.18; overflow-wrap:break-word;}
+#goals li span:last-child{min-width:0; overflow-wrap:break-word;}
 /* gold */
 #goldGrid{display:grid; grid-template-columns:repeat(20,1fr); gap:2px; margin:3px 0 6px;}
 #goldGrid i{height:9px; background:#e8c268; border:1px solid #9a741f;}
@@ -75,7 +77,7 @@ aside{position:absolute; top:62px; bottom:8px; overflow:visible;}
 .bar.warn i{background:var(--mustard);} .bar.bad i{background:var(--red);}
 /* crew */
 .crewRow{display:flex; align-items:center; gap:6px; margin:2.5px 0;}
-.crewRow .l{width:98px; white-space:nowrap; font-weight:600; font-size:16.5px;}
+.crewRow .l{width:101px; white-space:nowrap; font-weight:600; font-size:16.5px;}
 .stepper{display:flex; align-items:center; gap:5px; margin-left:auto;}
 .stepper button{width:21px; height:21px; background:var(--ink); color:var(--paper); border:2px solid var(--ink); font-weight:800; font-size:15px; line-height:1; cursor:pointer; padding:0;}
 .stepper button:active{background:var(--mustard); color:var(--ink);}
@@ -141,7 +143,7 @@ aside{position:absolute; top:62px; bottom:8px; overflow:visible;}
 #againBtn{margin-top:20px; background:var(--dark); color:var(--paper); border:2.5px solid var(--mustard); font-family:"Alfa Slab One",serif; font-size:17px; padding:8px 22px; cursor:pointer;}
 #againBtn .key{background:var(--paper); color:var(--ink); padding:0 7px; margin-left:8px; font-size:15px;}
 /* ---------- instruments ---------- */
-#instruments{position:absolute; left:244px; top:648px; width:772px; background:var(--dark); border:2.5px solid var(--mustard); outline:2px solid var(--ink); padding:6px 12px 5px;}
+#instruments{position:absolute; left:244px; top:646px; width:772px; background:var(--dark); border:2.5px solid var(--mustard); outline:2px solid var(--ink); padding:6px 12px 5px;}
 #lamps{display:flex; gap:7px;}
 .lamp{flex:1; text-align:center; font-weight:800; font-size:12.5px; letter-spacing:.5px; padding:2px 0; background:#241c30; color:#5d5470; border:1.5px solid #0c0912;}
 .lamp.on-red{background:var(--red); color:#fff;}
@@ -151,7 +153,7 @@ aside{position:absolute; top:62px; bottom:8px; overflow:visible;}
 .gauge{display:block;}
 #sailBox{margin-left:auto; text-align:center; color:var(--mustard); font-weight:800; font-size:13px; letter-spacing:1px;}
 #sailSlider{writing-mode:vertical-lr; direction:rtl; width:22px; height:86px; accent-color:var(--mustard); cursor:pointer;}
-#controls{position:absolute; left:244px; top:784px; width:772px; text-align:center; font-weight:800; font-size:12px; letter-spacing:.6px; color:var(--mustard); text-shadow:1.5px 1.5px 0 var(--ink);}
+#controls{position:absolute; left:244px; top:782px; width:772px; height:16px; line-height:14px; text-align:center; font-weight:800; font-size:12px; letter-spacing:.6px; color:var(--mustard); text-shadow:1.5px 1.5px 0 var(--ink);}
 #controls b{color:#fff6dc;}
 </style>
 </head>
@@ -480,6 +482,7 @@ const sea=$("sea"),sx=sea.getContext("2d");
 const hor=$("horizon"),hx=hor.getContext("2d");
 const mm=$("minimap"),mx=mm.getContext("2d");
 const SW=772,SH=452,SCALE=0.55;
+let GWK=1;   // canvas backing-store supersample factor (fit scale x devicePixelRatio), set by fit(); 1 at the 1280x800 dossier size
 const islandShape=is=>{const r=mulberry(is.seed*7919),pts=[];const n=11;for(let i=0;i<n;i++){const a=i/n*TAU,rr=is.r*(0.78+r()*0.4);pts.push([Math.cos(a)*rr,Math.sin(a)*rr*0.82]);}return pts;};
 const ISHAPES=ISLANDS.map(islandShape);
 
@@ -497,7 +500,7 @@ function drawShipShape(c,x,y,h,len,col,sailCol,detail){
   c.beginPath();c.moveTo(-len*0.12,len*0.05);c.lineTo(-len*0.12,len*0.44);c.lineTo(len*0.10,len*0.05);c.closePath();c.fill();c.stroke();
   c.restore();
 }
-function drawIsland(c,px,py,is,pts,sc){
+function drawIsland(c,px,py,is,pts,sc,sink){
   c.save();c.translate(px,py);
   const blob=(grow,fill)=>{c.beginPath();pts.forEach((p,i)=>{const x=p[0]*sc*grow,y=p[1]*sc*grow;i?c.lineTo(x,y):c.moveTo(x,y);});c.closePath();c.fillStyle=fill;c.fill();};
   blob(1.10,"#e8d194");                       // sand rim
@@ -515,16 +518,52 @@ function drawIsland(c,px,py,is,pts,sc){
       for(let k=0;k<5;k++){const fa=-Math.PI/2+(k-2)*0.55;c.beginPath();c.moveTo(tx+4,ty-11*sc-4);c.quadraticCurveTo(tx+4+Math.cos(fa)*8,ty-11*sc-4+Math.sin(fa)*6-3,tx+4+Math.cos(fa)*13,ty-11*sc-4+Math.sin(fa)*9+2);c.stroke();}}
   }
   c.restore();
-  // name at cy+0.3r, category below at cy+0.6r (screen space)
-  const ny=py+is.r*sc*0.30, cy2=py+is.r*sc*0.62;
-  c.textAlign="center";
-  c.font="400 "+Math.max(13,is.r*sc*0.34)+"px 'Alfa Slab One',serif";
-  c.lineWidth=4;c.strokeStyle="#17121c";c.strokeText(is.name,px,ny);c.fillStyle="#fff6dc";c.fillText(is.name,px,ny);
-  c.font="800 "+Math.max(9,is.r*sc*0.17)+"px 'Barlow Condensed',sans-serif";
-  c.lineWidth=3;c.strokeText(is.cat,px,cy2);c.fillStyle="#f2a93b";c.fillText(is.cat,px,cy2);
-  c.textAlign="left";
+  // poster name BELOW the island, category under the name (screen space), clamped inside the sea;
+  // the text itself is queued and drawn by drawIslandLabels once every island is placed,
+  // so labels of neighbouring islands are shifted apart instead of overprinting each other.
+  const nameF=Math.max(13,is.r*sc*0.34), catF=Math.max(9,is.r*sc*0.17);
+  let ny=py+is.r*sc*0.98+nameF, cy2=ny+catF+6;
+  if(cy2>SH-6){const sh2=cy2-(SH-6); ny-=sh2; cy2-=sh2;}
+  c.font="400 "+nameF+"px 'Alfa Slab One',serif";
+  const nwD=c.measureText(is.name).width;
+  c.font="800 "+catF+"px 'Barlow Condensed',sans-serif";
+  const cwD=c.measureText(is.cat).width;
+  const hwD=Math.max(nwD,cwD)/2, cxD=clamp(px,hwD+6,SW-hwD-6);
+  sink.push({name:is.name,cat:is.cat,nameF,catF,hw:hwD,x:cxD,ny,cy2,topEdge:py-is.r*sc*0.95});
+}
+function drawIslandLabels(list,seed){
+  list.sort((a,b)=>a.ny-b.ny||a.x-b.x);
+  const placed=seed?[seed]:[];   // seed: the BANDA NEIRA port label, an obstacle island labels must avoid
+  for(const L of list){
+    let top=L.ny-L.nameF, bot=L.cy2+2;
+    if(top<8){const shift=8-top; L.ny+=shift; L.cy2+=shift; top+=shift; bot+=shift;}
+    for(const p of placed){
+      if(L.x-L.hw<p.x+p.hw&&L.x+L.hw>p.x-p.hw&&top<p.bot&&bot>p.top){
+        const shift=p.bot-top+3; L.ny+=shift; L.cy2+=shift; top+=shift; bot+=shift;
+      }
+    }
+    if(bot>SH-6){ // no room left below: stack the label above its island instead, but never past the sea bottom
+      const target=Math.min(L.topEdge-4,SH-6), shift=bot-target;
+      L.ny-=shift; L.cy2-=shift; top-=shift; bot-=shift;
+    }
+    for(const p of placed){ // still colliding (e.g. two labels pinned to the sea bottom): slide sideways apart
+      if(L.x-L.hw<p.x+p.hw&&L.x+L.hw>p.x-p.hw&&top<p.bot&&bot>p.top){
+        const left=p.x-p.hw-L.hw-4, right=p.x+p.hw+L.hw+4;
+        L.x=(L.x<=p.x)?(left>=L.hw+4?left:right):(right<=SW-L.hw-4?right:left);
+        L.x=clamp(L.x,L.hw+4,SW-L.hw-4);
+      }
+    }
+    placed.push({x:L.x,hw:L.hw,top,bot});
+    sx.textAlign="center";
+    sx.font="400 "+L.nameF+"px 'Alfa Slab One',serif";
+    sx.lineWidth=4;sx.strokeStyle="#17121c";sx.strokeText(L.name,L.x,L.ny);sx.fillStyle="#fff6dc";sx.fillText(L.name,L.x,L.ny);
+    sx.font="800 "+L.catF+"px 'Barlow Condensed',sans-serif";
+    sx.lineWidth=3;sx.strokeText(L.cat,L.x,L.cy2);sx.fillStyle="#f2a93b";sx.fillText(L.cat,L.x,L.cy2);
+    sx.textAlign="left";
+  }
 }
 function drawSea(){
+  sx.setTransform(GWK,0,0,GWK,0,0);
   const camX=clamp(P.x-SW/SCALE/2,0,Math.max(0,WORLD.w-SW/SCALE));
   const camY=clamp(P.y-SH/SCALE/2,0,Math.max(0,WORLD.h-SH/SCALE));
   const ox=-camX*SCALE+(shotMode?0:(vrng()-0.5)*shake), oy=-camY*SCALE+(shotMode?0:(vrng()-0.5)*shake);
@@ -551,7 +590,8 @@ function drawSea(){
   for(let gx=0;gx<=3300;gx+=495){const lx=gx*SCALE+ox;if(lx>-50&&lx<SW)sx.fillText((129.35+gx/3300*0.9).toFixed(2)+"\u00B0E",lx+6,SH-8);}
   for(let gy=0;gy<=1950;gy+=495){const ly=gy*SCALE+oy;if(ly>12&&ly<SH)sx.fillText((4.30+gy/1950*0.5).toFixed(2)+"\u00B0S",8,ly-6);}
   /* islands */
-  ISLANDS.forEach((is,i)=>{const [px,py]=W2S(is.x,is.y);if(px<-220||px>SW+220||py<-220||py>SH+220)return;drawIsland(sx,px,py,is,ISHAPES[i],SCALE);});
+  const islandLabels=[];let portLbl=null;
+  ISLANDS.forEach((is,i)=>{const [px,py]=W2S(is.x,is.y);if(px<-220||px>SW+220||py<-220||py>SH+220)return;drawIsland(sx,px,py,is,ISHAPES[i],SCALE,islandLabels);});
   /* destination port */
   {const [px,py]=W2S(PORT.x,PORT.y);
    sx.save();sx.translate(px,py);sx.fillStyle="#e8d194";sx.beginPath();sx.arc(0,0,PORT.r*SCALE,0,TAU);sx.fill();
@@ -559,7 +599,9 @@ function drawSea(){
    sx.fillStyle="#17121c";sx.fillRect(-3,-34,5,30);sx.fillStyle="#d4452b";sx.beginPath();sx.moveTo(2,-34);sx.lineTo(22,-29);sx.lineTo(2,-24);sx.closePath();sx.fill();
    sx.restore();
    sx.textAlign="center";sx.font="400 15px 'Alfa Slab One',serif";sx.lineWidth=4;sx.strokeStyle="#17121c";
-   sx.strokeText("BANDA NEIRA",px,py-PORT.r*SCALE-8);sx.fillStyle="#f2a93b";sx.fillText("BANDA NEIRA",px,py-PORT.r*SCALE-8);sx.textAlign="left";}
+   const pw2=sx.measureText("BANDA NEIRA").width/2, pcx=clamp(px,pw2+6,SW-pw2-6), pby=Math.max(16,py-PORT.r*SCALE-8);
+   sx.strokeText("BANDA NEIRA",pcx,pby);sx.fillStyle="#f2a93b";sx.fillText("BANDA NEIRA",pcx,pby);sx.textAlign="left";portLbl={x:pcx,hw:pw2,top:pby-13,bot:pby+2};}
+  drawIslandLabels(islandLabels,portLbl);
   /* trading posts */
   POSTS.forEach(p=>{if(p.visited)return;const [px,py]=W2S(p.x,p.y);
     sx.fillStyle="#2e8b57";sx.strokeStyle="#17121c";sx.lineWidth=2.5;
@@ -567,10 +609,13 @@ function drawSea(){
     sx.fillStyle="rgba(255,255,255,.75)";sx.beginPath();sx.arc(px-3,py-3,3.4,0,TAU);sx.fill();
     sx.textAlign="center";sx.lineWidth=4;sx.strokeStyle="#17121c";
     sx.font="400 14.5px 'Alfa Slab One',serif";
-    sx.strokeText(p.name,px,py-20);sx.fillStyle="#fff6dc";sx.fillText(p.name,px,py-20);
+    const nw2=sx.measureText(p.name).width/2, ncx=clamp(px,nw2+6,SW-nw2-6), nby=Math.max(16,py-20);
+    sx.strokeText(p.name,ncx,nby);sx.fillStyle="#fff6dc";sx.fillText(p.name,ncx,nby);
     sx.font="800 11.5px 'Barlow Condensed',sans-serif";
-    sx.strokeText("TRADING POST",px,py+27);sx.fillStyle="#f2a93b";sx.fillText("TRADING POST",px,py+27);sx.textAlign="left";});
+    const cw2=sx.measureText("TRADING POST").width/2, ccx=clamp(px,cw2+6,SW-cw2-6), cby=Math.min(SH-6,py+27);
+    sx.strokeText("TRADING POST",ccx,cby);sx.fillStyle="#f2a93b";sx.fillText("TRADING POST",ccx,cby);sx.textAlign="left";});
   /* broadside arcs */
+  const arcLabels=[];
   const [ppx,ppy]=W2S(P.x,P.y);
   [["port",-Math.PI/2,P.rl.port,P.flashP],["stbd",Math.PI/2,P.rl.stbd,P.flashS]].forEach(([nm,off,rl,fl])=>{
     const base=P.h+off,ready=rl<=0;
@@ -579,9 +624,8 @@ function drawSea(){
     sx.strokeStyle="rgba(255,246,220,.75)";sx.lineWidth=1.6;sx.setLineDash([7,6]);sx.stroke();sx.setLineDash([]);
     sx.beginPath();sx.arc(ppx,ppy,190*SCALE,base-0.72,base+0.72);sx.strokeStyle="rgba(255,246,220,.30)";sx.stroke();
     const lx=ppx+Math.cos(base)*205*SCALE,ly=ppy+Math.sin(base)*205*SCALE;
-    sx.font="800 14.5px 'Barlow Condensed',sans-serif";sx.textAlign="center";
     const label=(nm==="port"?"PORT BROADSIDE":"STARBOARD BROADSIDE")+(ready?" \u00B7 READY":fl>0?" \u00B7 FIRE!":" \u00B7 LOADING");
-    sx.lineWidth=4;sx.strokeStyle="#17121c";sx.strokeText(label,lx,ly);sx.fillStyle=ready?"#fff6dc":"#f2a93b";sx.fillText(label,lx,ly);sx.textAlign="left";
+    arcLabels.push({x:lx,y:ly,txt:label,ready});   // drawn last in drawSea: on a dark plate, clamped inside the sea
     if(fl>0){for(let i=0;i<7;i++){const a=base+(vrng()-0.5)*1.1,d=(120+vrng()*130)*SCALE;
       sx.fillStyle="rgba(255,240,210,.85)";sx.beginPath();sx.arc(ppx+Math.cos(a)*d,ppy+Math.sin(a)*d,3+vrng()*5,0,TAU);sx.fill();}}
   });
@@ -606,9 +650,19 @@ function drawSea(){
     if(f.txt){sx.font=f.big?"400 19px 'Alfa Slab One',serif":"800 16px 'Barlow Condensed',sans-serif";sx.textAlign="center";sx.globalAlpha=clamp(f.l,0,1);
       sx.lineWidth=4.5;sx.strokeStyle="#17121c";sx.strokeText(f.txt,fxp,fyp);sx.fillStyle=f.col;sx.fillText(f.txt,fxp,fyp);sx.globalAlpha=1;sx.textAlign="left";}
     else{sx.globalAlpha=clamp(f.l,0,1);sx.fillStyle=f.col;sx.beginPath();sx.arc(fxp,fyp,f.r,0,TAU);sx.fill();sx.globalAlpha=1;}}
+  /* broadside labels LAST (above fans, ships and fx): dark plate behind, clamped inside the sea rect */
+  for(const L of arcLabels){
+    sx.font="800 14.5px 'Barlow Condensed',sans-serif";sx.textAlign="center";
+    const w=sx.measureText(L.txt).width+16;
+    const cx=clamp(L.x,w/2+6,SW-w/2-6), cy=clamp(L.y,17,SH-9);
+    sx.fillStyle="rgba(21,16,26,.85)";sx.fillRect(cx-w/2,cy-15,w,21);
+    sx.strokeStyle="rgba(255,246,220,.55)";sx.lineWidth=1;sx.strokeRect(cx-w/2,cy-15,w,21);
+    sx.lineWidth=3.5;sx.strokeStyle="#17121c";sx.strokeText(L.txt,cx,cy);
+    sx.fillStyle=L.ready?"#fff6dc":"#f2a93b";sx.fillText(L.txt,cx,cy);sx.textAlign="left";
+  }
 }
 function drawHorizon(){
-  const W=766,H=106;hx.clearRect(0,0,W,H);
+  const W=766,H=106;hx.setTransform(GWK,0,0,GWK,0,0);hx.clearRect(0,0,W,H);
   const sky=hx.createLinearGradient(0,14,0,86);
   sky.addColorStop(0,"#3a2b52");sky.addColorStop(0.45,"#c95d63");sky.addColorStop(0.75,"#ef9455");sky.addColorStop(1,"#f7b733");
   hx.fillStyle=sky;hx.fillRect(0,14,W,72);
@@ -623,7 +677,8 @@ function drawHorizon(){
   {const b=Math.atan2(PORT.y-P.y,PORT.x-P.x),x=bearX(b);
    if(x!==null){const g=hx.createRadialGradient(x,80,2,x,80,60);g.addColorStop(0,"rgba(255,220,130,.85)");g.addColorStop(1,"rgba(255,220,130,0)");hx.fillStyle=g;hx.fillRect(x-60,20,120,66);
     hx.fillStyle="#17121c";hx.fillRect(x-2,52,3.4,30);hx.fillStyle="#f2a93b";hx.beginPath();hx.moveTo(x+1.4,52);hx.lineTo(x+17,56);hx.lineTo(x+1.4,60);hx.closePath();hx.fill();
-    hx.font="800 11.5px 'Barlow Condensed',sans-serif";hx.textAlign="center";hx.fillStyle="#f2a93b";hx.fillText("BANDA NEIRA",x,48);hx.textAlign="left";}}
+    hx.font="800 11.5px 'Barlow Condensed',sans-serif";hx.textAlign="center";hx.fillStyle="#f2a93b";
+    const dw=hx.measureText("BANDA NEIRA").width/2;hx.fillText("BANDA NEIRA",clamp(x,dw+4,W-dw-4),48);hx.textAlign="left";}}
   /* big dark sailing-ship silhouette */
   {const b=P.h+0.52,x=bearX(b);
    if(x!==null){hx.fillStyle="#1d1428";hx.beginPath();hx.moveTo(x-34,86);hx.lineTo(x+34,86);hx.lineTo(x+24,79);hx.lineTo(x-24,79);hx.closePath();hx.fill();
@@ -631,7 +686,7 @@ function drawHorizon(){
     hx.beginPath();hx.moveTo(x-11.7,44);hx.lineTo(x-11.7,76);hx.lineTo(x+8,76);hx.closePath();hx.fill();
     hx.beginPath();hx.moveTo(x+10.3,50);hx.lineTo(x+10.3,76);hx.lineTo(x+26,76);hx.closePath();hx.fill();}}
   /* enemy contacts */
-  let li=0;
+  const placed=[];const labelSlots=[62,75];   // label baselines: below the bearing box (ends y=40), above the sea line (y=84)
   for(const e of enemies){
     if(e.dead)continue;
     const d=dist(P.x,P.y,e.x,e.y);if(d>=1500)continue;
@@ -640,9 +695,14 @@ function drawHorizon(){
     hx.fillStyle="#241a30";hx.beginPath();hx.moveTo(x-16*sc,86);hx.lineTo(x+16*sc,86);hx.lineTo(x+11*sc,86-6*sc);hx.lineTo(x-11*sc,86-6*sc);hx.closePath();hx.fill();
     hx.fillRect(x-1,86-26*sc,1.8,20*sc);
     hx.beginPath();hx.moveTo(x,86-26*sc);hx.lineTo(x,86-8*sc);hx.lineTo(x+11*sc,86-8*sc);hx.closePath();hx.fill();
-    if(d<1000){const ty=Math.max(60,86-34*sc-8)+(li%2)*13;li++;
+    if(d<1000){
       hx.font="800 12px 'Barlow Condensed',sans-serif";hx.textAlign="center";hx.lineWidth=3;hx.strokeStyle="#17121c";
-      const tt=e.name+" \u00B7 "+(d/200).toFixed(1)+" NM";hx.strokeText(tt,x,ty);hx.fillStyle="#fff6dc";hx.fillText(tt,x,ty);hx.textAlign="left";}
+      const tt=e.name+" \u00B7 "+(d/200).toFixed(1)+" NM";
+      const hw=hx.measureText(tt).width/2, cx=clamp(x,hw+4,W-hw-4);
+      let ty=labelSlots[labelSlots.length-1];
+      for(const s of labelSlots){if(!placed.some(p=>p.y===s&&cx-hw<p.x1&&cx+hw>p.x0)){ty=s;break;}}
+      placed.push({x0:cx-hw,x1:cx+hw,y:ty});
+      hx.strokeText(tt,cx,ty);hx.fillStyle="#fff6dc";hx.fillText(tt,cx,ty);hx.textAlign="left";}
   }
   /* compass tape */
   hx.fillStyle="#17121c";hx.fillRect(0,0,W,15);
@@ -660,7 +720,7 @@ function drawHorizon(){
 }
 function drawMinimap(){
   const S=190,C=S/2,R=C-4,sc=R/1750;
-  mx.clearRect(0,0,S,S);
+  mx.setTransform(GWK,0,0,GWK,0,0);mx.clearRect(0,0,S,S);
   mx.save();mx.beginPath();mx.arc(C,C,R,0,TAU);mx.clip();
   mx.fillStyle="#14655f";mx.fillRect(0,0,S,S);
   mx.translate(C,C);mx.rotate(-P.h-Math.PI/2);mx.translate(-P.x*sc,-P.y*sc);
@@ -679,7 +739,7 @@ function drawMinimap(){
   mx.fillStyle="#f2a93b";mx.font="800 13px 'Barlow Condensed',sans-serif";mx.textAlign="center";mx.fillText("N",C,14);mx.textAlign="left";
 }
 function drawGauge(id,val,min,max,unit,label,word){
-  const c=$(id).getContext("2d");c.clearRect(0,0,96,96);
+  const c=$(id).getContext("2d");c.setTransform(GWK,0,0,GWK,0,0);c.clearRect(0,0,96,96);
   c.fillStyle="#15101a";c.beginPath();c.arc(48,48,45,0,TAU);c.fill();
   c.lineWidth=3.5;c.strokeStyle="#f2a93b";c.beginPath();c.arc(48,48,44,0,TAU);c.stroke();
   const a0=Math.PI*0.75,a1=Math.PI*2.25;
@@ -699,7 +759,7 @@ function drawGauge(id,val,min,max,unit,label,word){
   c.textAlign="left";
 }
 function drawWindGauge(){
-  const c=$("gWind").getContext("2d");c.clearRect(0,0,96,96);
+  const c=$("gWind").getContext("2d");c.setTransform(GWK,0,0,GWK,0,0);c.clearRect(0,0,96,96);
   c.fillStyle="#15101a";c.beginPath();c.arc(48,48,45,0,TAU);c.fill();
   c.lineWidth=3.5;c.strokeStyle="#f2a93b";c.beginPath();c.arc(48,48,44,0,TAU);c.stroke();
   const rel=norm(wind.dir-P.h);
@@ -776,7 +836,7 @@ function syncHUD(){
 /* ================= end screen ================= */
 function gradeOf(total){return total>=24000?"S":total>=20000?"A":total>=15000?"B":total>=9000?"C":"D";}
 function drawVoyageChart(){
-  const c=$("voyageChart").getContext("2d");c.clearRect(0,0,484,252);
+  const c=$("voyageChart").getContext("2d");c.setTransform(GWK,0,0,GWK,0,0);c.clearRect(0,0,484,252);
   c.fillStyle="#f7edd0";c.fillRect(0,0,484,252);
   const X0=10,X1=474,Y0=12,Y1=240;
   c.strokeStyle="rgba(23,18,28,.13)";c.lineWidth=1;
@@ -897,8 +957,22 @@ window.GOLDWAKE={runShot(n){
   const seed=5000+n;vrng=mulberry(seed);drawAll();vrng=mulberry(seed);drawAll();
 }};
 /* ================= init ================= */
-function fit(){const s=Math.min(innerWidth/1280,innerHeight/800);$("scaler").style.transform="scale("+s+")";
-  $("scaler").style.marginLeft=Math.max(0,(innerWidth-1280*s)/2)+"px";}
+function fit(){
+  const s=Math.min(innerWidth/1280,innerHeight/800),scEl=$("scaler");
+  scEl.style.transform="scale("+s+")";
+  scEl.style.marginLeft=Math.max(0,(innerWidth-1280*s)/2)+"px";
+  scEl.style.marginTop=Math.max(0,(innerHeight-800*s)/2)+"px";
+  /* backing store follows fit scale x devicePixelRatio (stays 1 at the 1280x800 dossier size, dpr 1) */
+  const K=Math.max(1,Math.min(3,Math.floor(s*(window.devicePixelRatio||1)+0.5)));
+  if(K!==GWK){GWK=K;
+    document.querySelectorAll("canvas").forEach(cv=>{
+      if(!cv.dataset.lw){cv.dataset.lw=cv.width;cv.dataset.lh=cv.height;}
+      cv.width=+cv.dataset.lw*K;cv.height=+cv.dataset.lh*K;
+      cv.style.width=cv.dataset.lw+"px";cv.style.height=cv.dataset.lh+"px";
+    });
+    drawAll();
+  }
+}
 window.addEventListener("resize",fit);
 buildPanels();newGame();
 radio("Sails on the horizon, Captain. Pirates from the south, a VOC galley ahead. Carry the gold to Banda Neira.");
